@@ -104,16 +104,21 @@
     }
   }
 
-  function playNote(noteKey) {
+  function playNote(noteKey, duration) {
     if (!audioReady || !soundEnabled) return
     const name = NOTE_NAMES[noteKey]
     if (!name) return
 
+    const dur = duration || '8n'
     if (sampler && !samplerBroken && sampler.loaded) {
-      sampler.triggerAttackRelease(name, '8n', undefined, 0.8)
+      sampler.triggerAttackRelease(name, dur, undefined, 0.8)
     } else if (synth) {
-      synth.triggerAttackRelease(name, '8n')
+      synth.triggerAttackRelease(name, dur)
     }
+  }
+
+  function getAllNotes() {
+    return NOTES.slice()
   }
 
   window.AudioLayer = {
@@ -123,6 +128,7 @@
     NOTE_NAMES,
     initAudio,
     setSoundEnabled,
-    playNote
+    playNote,
+    getAllNotes
   }
 })()

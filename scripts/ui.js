@@ -10,6 +10,12 @@
   function el(id) { return document.getElementById(id) }
 
   const dom = {
+    tabs: document.querySelectorAll('.tab'),
+    panels: {
+      play:   el('tab-play'),
+      stats:  el('tab-stats'),
+      theory: el('tab-theory')
+    },
     screens: {
       start:   el('screen-start'),
       game:    el('screen-game'),
@@ -19,9 +25,7 @@
     btnAction: el('btn-action'),
     iconPlay:  el('icon-play'),
     iconNext:  el('icon-next'),
-    actionHint: el('action-hint'),
     btnAgain:  el('btn-again'),
-    btnHome:   el('btn-home'),
     feedback:  el('feedback'),
     answers:   el('answers'),
     hudScore:  el('hud-score'),
@@ -33,7 +37,16 @@
     resScore:  el('res-score'),
     resAccuracy: el('res-accuracy'),
     resBest:   el('res-best'),
-    resRounds: el('res-rounds')
+    resRounds: el('res-rounds'),
+    stBest:    el('st-best'),
+    stTotal:   el('st-total'),
+    stCorrect: el('st-correct'),
+    stAccuracy: el('st-accuracy'),
+    statsNotes: el('stats-notes'),
+    btnResetStats: el('btn-reset-stats'),
+    theoryGrid: el('theory-grid'),
+    btnPlayAll: el('btn-play-all'),
+    theoryNow: el('theory-now')
   }
 
   const ICONS = {
@@ -47,6 +60,21 @@
       const node = entry[1]
       node.classList.toggle('screen--active', key === name)
     })
+  }
+
+  function switchTab(name) {
+    dom.tabs.forEach(function (tab) {
+      const active = tab.dataset.tab === name
+      tab.classList.toggle('tab--active', active)
+      tab.setAttribute('aria-selected', active ? 'true' : 'false')
+    })
+    Object.entries(dom.panels).forEach(function (entry) {
+      const key = entry[0]
+      const node = entry[1]
+      node.classList.toggle('tab-panel--active', key === name)
+    })
+    if (name === 'stats') renderStats()
+    if (name === 'theory') renderTheory()
   }
 
   function renderHud() {
@@ -75,8 +103,7 @@
       btn.appendChild(label)
 
       btn.title = audio.NOTE_FULL[note]
-      const keyHint = i + 1 <= 9 ? String(i + 1) : ['Q', 'W', 'E'][i - 9]
-      btn.setAttribute('aria-label', audio.NOTE_FULL[note] + ', клавиша ' + keyHint)
+      btn.setAttribute('aria-label', audio.NOTE_FULL[note])
 
       btn.addEventListener('click', function () { handleAnswer(note, btn) })
       dom.answers.appendChild(btn)
@@ -105,7 +132,6 @@
   function setActionToPlay() {
     dom.iconPlay.classList.remove('hidden')
     dom.iconNext.classList.add('hidden')
-    dom.actionHint.textContent = 'Space — повторить ноту'
     dom.btnAction.setAttribute('aria-label', 'Воспроизвести ноту')
     dom.btnAction.disabled = false
   }
@@ -113,7 +139,6 @@
   function setActionToNext() {
     dom.iconPlay.classList.add('hidden')
     dom.iconNext.classList.remove('hidden')
-    dom.actionHint.textContent = 'Enter — следующий раунд'
     dom.btnAction.setAttribute('aria-label', 'Следующий раунд')
     dom.btnAction.disabled = false
   }
@@ -179,9 +204,106 @@
     showScreen('results')
   }
 
+  function renderStats() {
+    dom.stBest.textContent = state.bestStreak
+    dom.stTotal.textContent = state.totalAnswers
+    dom.stCorrect.textContent = state.correctAnswers
+    dom.stAccuracy.textContent = game.getAccuracy() + '%'
+
+    dom.statsNotes.innerHTML = ''
+    const stats = state.noteStats || {}
+    audio.NOTES.forEach(function (note) {
+      const s = stats[note] || { correct: 0, wrong: 0 }
+      const total = s.correct + s.wrong
+      const pct = total ? Math.round(s.correct / total * 100) : 0
+
+      const row = document.createElement('div')
+      row.className = 'stats-note'
+
+      const name = document.createElement('span')
+      name.className = 'stats-note__name'
+      name.textContent = audio.NOTE_LABELS[note]
+      name.title = audio.NOTE_FULL[note]
+
+      const bar = document.createElement('div')
+      bar.className = 'stats-note__bar'
+      const fill = document.createElement('div')
+      fill.className = 'stats-note__fill'
+      fill.style.width = pct + '%'
+      bar.appendChild(fill)
+
+      const meta = document.createElement('span')
+      meta.className = 'stats-note__meta'
+      meta.textContent = s.correct + '/' + total
+
+      row.appendChild(name)
+      row.appendChild(bar)
+      row.appendChild(meta)
+      dom.statsNotes.appendChild(row)
+    })
+  }
+
+  function renderTheory() {
+    if (dom.theoryGrid.children.length) return
+    audio.NOTES.forEach(function (note) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'theory-note'
+      btn.dataset.note = note
+
+      const label = document.createElement('span')
+      label.className = 'theory-note__label'
+      label.textContent = audio.NOTE_LABELS[note]
+      btn.appendChild(label)
+
+      btn.setAttribute('aria-label', 'Прослушать ' + audio.NOTE_FULL[note])
+
+      btn.addEventListener('click', function () {
+        audio.playNote(note, '4n')
+        dom.theoryNow.textContent = 'Сейчас играет: ' + audio.NOTE_FULL[note]
+        btn.classList.add('theory-note--playing')
+        setTimeout(function () { btn.classList.remove('theory-note--playing') }, 400)
+      })
+
+      dom.theoryGrid.appendChild(btn)
+    })
+  }
+
+  function playAllTheory() {
+    const notes = audio.getAllNotes()
+    let i = 0
+    function step() {
+      if (i >= notes.length) {
+        dom.theoryNow.textContent = 'Прослушали все 12 нот'
+        return
+      }
+      const note = notes[i]
+      audio.playNote(note, '4n')
+      dom.theoryNow.textContent = 'Сейчас играет: ' + audio.NOTE_FULL[note]
+      i += 1
+      setTimeout(step, 700)
+    }
+    step()
+  }
+
+  dom.tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { switchTab(tab.dataset.tab) })
+  })
+
   dom.btnStart.addEventListener('click', startGame)
   dom.btnAgain.addEventListener('click', startGame)
-  dom.btnHome.addEventListener('click', function () { showScreen('start') })
+
+  dom.btnResetStats.addEventListener('click', function () {
+    if (confirm('Сбросить статистику за всё время?')) {
+      game.resetAllStats()
+      renderStats()
+    }
+  })
+
+  dom.btnPlayAll.addEventListener('click', async function () {
+    await audio.initAudio()
+    playAllTheory()
+  })
 
   dom.btnAction.addEventListener('click', function () {
     const isPlayMode = !dom.iconPlay.classList.contains('hidden')
@@ -195,6 +317,7 @@
   })
 
   document.addEventListener('keydown', function (e) {
+    if (!dom.panels.play.classList.contains('tab-panel--active')) return
     if (!dom.screens.game.classList.contains('screen--active')) return
 
     const active = document.activeElement
