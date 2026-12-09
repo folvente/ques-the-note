@@ -32,12 +32,9 @@
     hudStreak: el('hud-streak'),
     progress:  el('progress'),
     progressBar: el('progress-bar'),
-
-    // Убрали resScore
     resAccuracy: el('res-accuracy'),
     resBest:   el('res-best'),
     resRounds: el('res-rounds'),
-
     stBest:    el('st-best'),
     stTotal:   el('st-total'),
     stCorrect: el('st-correct'),
@@ -83,31 +80,29 @@
   })
 
   dom.selectRounds.addEventListener('change', function (e) {
-    state.totalRounds = parseInt(e.target.value, 10)
+    state.totalRounds = Number.parseInt(e.target.value, 10)
     game.persist()
-    // Сбрасываем игру на старт, чтобы применилось
     showScreen('start')
   })
 
   dom.selectNotes.addEventListener('change', function (e) {
-    state.notePoolSize = parseInt(e.target.value, 10)
+    state.notePoolSize = Number.parseInt(e.target.value, 10)
     game.persist()
-    // Сбрасываем игру на старт
     showScreen('start')
   })
 
   // --- Модальное окно ---
   dom.btnSettings.addEventListener('click', function () {
-    dom.settingsModal.classList.remove('hidden')
+    dom.settingsModal.showModal()
   })
 
   dom.btnCloseSettings.addEventListener('click', function () {
-    dom.settingsModal.classList.add('hidden')
+    dom.settingsModal.close()
   })
 
   dom.settingsModal.addEventListener('click', function (e) {
     if (e.target === dom.settingsModal) {
-      dom.settingsModal.classList.add('hidden')
+      dom.settingsModal.close()
     }
   })
 
@@ -253,7 +248,6 @@
   }
 
   function showResults() {
-    // Убрали строку dom.resScore.textContent = state.score
     dom.resAccuracy.textContent = game.getAccuracy() + '%'
     dom.resBest.textContent = state.bestStreak
     dom.resRounds.textContent = state.totalRounds
