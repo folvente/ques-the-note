@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#ffffff">
 <title>Угадай ноту - тренажёр слуха</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +18,9 @@
       <button class="tab tab--active" type="button" role="tab" data-tab="play" aria-selected="true">Игра</button>
       <button class="tab" type="button" role="tab" data-tab="stats" aria-selected="false">Статистика</button>
       <button class="tab" type="button" role="tab" data-tab="theory" aria-selected="false">Теория</button>
+      <button class="tab btn-settings" id="btn-settings" type="button" aria-label="Настройки">
+        ⚙️
+      </button>
     </nav>
 
     <div class="content">
@@ -30,29 +36,28 @@
 
         <section id="screen-game" class="screen" aria-labelledby="h-game">
           <header class="hud">
-            <div class="hud__item">
-              <span class="hud__label">Счёт</span>
-              <span class="hud__value" id="hud-score" aria-live="polite">0</span>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="progress">
+              <div class="progress__bar" id="progress-bar"></div>
             </div>
-            <div class="hud__item">
-              <span class="hud__label">Серия</span>
-              <span class="hud__value" id="hud-streak" aria-live="polite">0</span>
-            </div>
-            <div class="hud__item hud__item--progress">
-              <span class="hud__label">Раунд <span id="hud-round">1</span> / <span id="hud-rounds">10</span></span>
-              <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="progress">
-                <div class="progress__bar" id="progress-bar"></div>
+            <div class="hud-row">
+              <div class="hud__item">
+                <span class="hud__label">Счёт</span>
+                <span class="hud__value" id="hud-score" aria-live="polite">0</span>
+              </div>
+              <div class="hud__item">
+                <span class="streak-fire">🔥</span>
+                <span class="hud__value" id="hud-streak" aria-live="polite">0</span>
               </div>
             </div>
+            <h2 id="h-game" class="sr-only">Игровой раунд</h2>
           </header>
-          <h2 id="h-game" class="sr-only">Игровой раунд</h2>
 
           <div class="playzone">
             <button id="btn-action" class="btn btn--play" type="button" aria-label="Воспроизвести ноту">
-              <svg id="icon-play" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg id="icon-play" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
               </svg>
-              <svg id="icon-next" class="hidden" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg id="icon-next" class="hidden" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
               </svg>
@@ -66,10 +71,6 @@
         <section id="screen-results" class="screen" aria-labelledby="h-results">
           <h2 id="h-results">Результат</h2>
           <div class="results-grid">
-            <div class="stat">
-              <span class="stat__label">Счёт</span>
-              <span class="stat__value" id="res-score">0</span>
-            </div>
             <div class="stat">
               <span class="stat__label">Точность</span>
               <span class="stat__value" id="res-accuracy">0%</span>
@@ -141,6 +142,39 @@
     </div>
   </div>
 </main>
+
+<div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal__content">
+    <h2 id="settings-title" class="modal__title">Настройки</h2>
+
+    <div class="settings-row">
+      <span class="settings-label">Тёмная тема</span>
+      <button id="btn-theme-toggle" class="toggle" type="button" role="switch" aria-checked="false">
+        <div class="toggle__knob"></div>
+      </button>
+    </div>
+
+    <div class="settings-row">
+      <span class="settings-label">Раундов за игру</span>
+      <select id="select-rounds" class="select">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="20">20</option>
+      </select>
+    </div>
+
+    <div class="settings-row">
+      <span class="settings-label">Количество нот</span>
+      <select id="select-notes" class="select">
+        <option value="7">7</option>
+        <option value="12" selected>12</option>
+      </select>
+    </div>
+
+    <button id="btn-close-settings" class="btn btn--ghost btn--small" style="margin-top: 20px; width: 100%;">Закрыть</button>
+  </div>
+</div>
 
 <script src="https://unpkg.com/tone@14.7.77/build/Tone.js"></script>
 <script src="scripts/audio.js"></script>

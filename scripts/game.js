@@ -1,7 +1,6 @@
 (function () {
   'use strict'
 
-  const ROUNDS_PER_GAME = 10
   const STORAGE_KEY = 'guess-note-state-v1'
   const SCORE_BASE = 10
   const SCORE_STREAK_BONUS = 2
@@ -11,7 +10,7 @@
     streak: 0,
     bestStreak: 0,
     round: 0,
-    totalRounds: ROUNDS_PER_GAME,
+    totalRounds: 10,       // Настройка
     totalAnswers: 0,
     correctAnswers: 0,
     currentNote: null,
@@ -19,7 +18,8 @@
     isAnswered: false,
     soundEnabled: true,
     hintsEnabled: true,
-    noteStats: {}
+    noteStats: {},
+    notePoolSize: 12       // Настройка
   }
 
   function emptyNoteStats() {
@@ -31,7 +31,12 @@
   }
 
   function getNotePool() {
-    return window.AudioLayer.NOTES.slice()
+    const allNotes = window.AudioLayer.NOTES
+    if (state.notePoolSize === 7) {
+      // Только белые клавиши (без диезов)
+      return ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+    }
+    return allNotes.slice()
   }
 
   function loadPersisted() {
@@ -44,6 +49,9 @@
       if (typeof saved.hintsEnabled === 'boolean') state.hintsEnabled = saved.hintsEnabled
       if (typeof saved.totalAnswers === 'number') state.totalAnswers = saved.totalAnswers
       if (typeof saved.correctAnswers === 'number') state.correctAnswers = saved.correctAnswers
+      if (typeof saved.totalRounds === 'number') state.totalRounds = saved.totalRounds
+      if (typeof saved.notePoolSize === 'number') state.notePoolSize = saved.notePoolSize
+
       if (saved.noteStats && typeof saved.noteStats === 'object') {
         const base = emptyNoteStats()
         Object.keys(base).forEach(function (n) {
@@ -67,7 +75,9 @@
         hintsEnabled: state.hintsEnabled,
         totalAnswers: state.totalAnswers,
         correctAnswers: state.correctAnswers,
-        noteStats: state.noteStats
+        noteStats: state.noteStats,
+        totalRounds: state.totalRounds,
+        notePoolSize: state.notePoolSize
       }))
     } catch (err) {
       console.warn('[game] Не удалось сохранить:', err)
@@ -142,7 +152,6 @@
   }
 
   window.GameLayer = {
-    ROUNDS_PER_GAME,
     STORAGE_KEY,
     state,
     getNotePool,

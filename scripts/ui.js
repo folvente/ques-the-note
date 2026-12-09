@@ -30,14 +30,14 @@
     answers:   el('answers'),
     hudScore:  el('hud-score'),
     hudStreak: el('hud-streak'),
-    hudRound:  el('hud-round'),
-    hudRounds: el('hud-rounds'),
     progress:  el('progress'),
     progressBar: el('progress-bar'),
-    resScore:  el('res-score'),
+
+    // Убрали resScore
     resAccuracy: el('res-accuracy'),
     resBest:   el('res-best'),
     resRounds: el('res-rounds'),
+
     stBest:    el('st-best'),
     stTotal:   el('st-total'),
     stCorrect: el('st-correct'),
@@ -46,14 +46,72 @@
     btnResetStats: el('btn-reset-stats'),
     theoryGrid: el('theory-grid'),
     btnPlayAll: el('btn-play-all'),
-    theoryNow: el('theory-now')
+    theoryNow: el('theory-now'),
+
+    // Настройки
+    btnSettings: el('btn-settings'),
+    settingsModal: el('settings-modal'),
+    btnCloseSettings: el('btn-close-settings'),
+    btnThemeToggle: el('btn-theme-toggle'),
+    selectRounds: el('select-rounds'),
+    selectNotes: el('select-notes')
   }
 
   const ICONS = {
-    check: '<svg class="answer__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-    cross: '<svg class="answer__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+    check: '<svg class="answer__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    cross: '<svg class="answer__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
   }
 
+  // --- Настройки ---
+  function initSettings() {
+    // Тема
+    const isDark = localStorage.getItem('guess-note-theme') === 'dark'
+    if (isDark) {
+      document.body.classList.add('dark-theme')
+      dom.btnThemeToggle.setAttribute('aria-checked', 'true')
+    }
+
+    // Раунды и ноты
+    if (dom.selectRounds) dom.selectRounds.value = state.totalRounds
+    if (dom.selectNotes) dom.selectNotes.value = state.notePoolSize
+  }
+
+  dom.btnThemeToggle.addEventListener('click', function () {
+    const isDark = document.body.classList.toggle('dark-theme')
+    dom.btnThemeToggle.setAttribute('aria-checked', isDark ? 'true' : 'false')
+    localStorage.setItem('guess-note-theme', isDark ? 'dark' : 'light')
+  })
+
+  dom.selectRounds.addEventListener('change', function (e) {
+    state.totalRounds = parseInt(e.target.value, 10)
+    game.persist()
+    // Сбрасываем игру на старт, чтобы применилось
+    showScreen('start')
+  })
+
+  dom.selectNotes.addEventListener('change', function (e) {
+    state.notePoolSize = parseInt(e.target.value, 10)
+    game.persist()
+    // Сбрасываем игру на старт
+    showScreen('start')
+  })
+
+  // --- Модальное окно ---
+  dom.btnSettings.addEventListener('click', function () {
+    dom.settingsModal.classList.remove('hidden')
+  })
+
+  dom.btnCloseSettings.addEventListener('click', function () {
+    dom.settingsModal.classList.add('hidden')
+  })
+
+  dom.settingsModal.addEventListener('click', function (e) {
+    if (e.target === dom.settingsModal) {
+      dom.settingsModal.classList.add('hidden')
+    }
+  })
+
+  // --- Игра ---
   function showScreen(name) {
     Object.entries(dom.screens).forEach(function (entry) {
       const key = entry[0]
@@ -64,6 +122,7 @@
 
   function switchTab(name) {
     dom.tabs.forEach(function (tab) {
+      if (!tab.dataset.tab) return
       const active = tab.dataset.tab === name
       tab.classList.toggle('tab--active', active)
       tab.setAttribute('aria-selected', active ? 'true' : 'false')
@@ -80,8 +139,6 @@
   function renderHud() {
     dom.hudScore.textContent = state.score
     dom.hudStreak.textContent = state.streak
-    dom.hudRound.textContent = state.round
-    dom.hudRounds.textContent = state.totalRounds
 
     dom.progress.setAttribute('aria-valuemax', String(state.totalRounds))
     dom.progress.setAttribute('aria-valuenow', String(state.round))
@@ -196,7 +253,7 @@
   }
 
   function showResults() {
-    dom.resScore.textContent = state.score
+    // Убрали строку dom.resScore.textContent = state.score
     dom.resAccuracy.textContent = game.getAccuracy() + '%'
     dom.resBest.textContent = state.bestStreak
     dom.resRounds.textContent = state.totalRounds
@@ -287,6 +344,7 @@
   }
 
   dom.tabs.forEach(function (tab) {
+    if (!tab.dataset.tab) return
     tab.addEventListener('click', function () { switchTab(tab.dataset.tab) })
   })
 
@@ -349,6 +407,8 @@
     if (btn && !btn.disabled) btn.click()
   })
 
+  // --- Инициализация ---
+  initSettings()
   game.loadPersisted()
   audio.setSoundEnabled(state.soundEnabled)
   renderHud()
